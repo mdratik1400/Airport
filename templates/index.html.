@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Assistant</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col items-center justify-center p-4">
+    <div class="bg-white p-8 rounded-lg shadow-md w-full max-w-md">
+        <h1 class="text-2xl font-bold mb-4 text-center">AI Assistant</h1>
+        <input type="password" id="api-key" placeholder="Enter Gemini API Key" class="w-full p-2 mb-4 border rounded">
+        <button id="start-btn" class="w-full bg-blue-500 text-white p-3 rounded font-bold">Start Talking</button>
+        <p id="status" class="mt-4 text-center text-gray-600"></p>
+    </div>
+    <div class="mt-8 text-gray-500 text-sm">
+        @রাতীক ডেভেলপার উইথ জেমিনি
+    </div>
+
+    <script>
+        const startBtn = document.getElementById('start-btn');
+        const apiKeyInput = document.getElementById('api-key');
+        const status = document.getElementById('status');
+
+        startBtn.addEventListener('click', async () => {
+            const apiKey = apiKeyInput.value;
+            if (!apiKey) {
+                alert('Please enter your Gemini API key');
+                return;
+            }
+
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                alert('Speech Recognition is not supported in this browser.');
+                return;
+            }
+
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'bn-BD';
+            recognition.interimResults = false;
+
+            recognition.onstart = () => {
+                status.innerText = 'Listening...';
+            };
+
+            recognition.onerror = (event) => {
+                status.innerText = 'Error occurred: ' + event.error;
+            };
+
+            recognition.onresult = async (event) => {
+                const userText = event.results[0][0].transcript;
+                status.innerText = 'Thinking...';
+
+                try {
+                    const response = await fetch('/ask', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-Gemini-Key': apiKey
+                        },
+                        body: JSON.stringify({ text: userText })
+                    });
+
+                    const data = await response.json();
+                    if (data.reply) {
+                        status.innerText = 'Speaking...';
+                        speak(data.reply);
+                    } else {
+                        status.innerText = 'No response';
+                    }
+                } catch (error) {
+                    status.innerText = 'Error: ' + error.message;
+                }
+            };
+
+            recognition.start();
+        });
+
+        function speak(text) {
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'bn-BD';
+            window.speechSynthesis.speak(utterance);
+            utterance.onend = () => {
+                status.innerText = 'Ready';
+            };
+        }
+    </script>
+</body>
+</html>
